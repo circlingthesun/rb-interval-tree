@@ -37,6 +37,7 @@ class ITNode<RangeType, ValueType> {
   right: ITNode<RangeType, ValueType> | null
   left: ITNode<RangeType, ValueType> | null
   color: Color
+  min: RangeType
   max: RangeType
   start: RangeType
   end: RangeType
@@ -52,6 +53,7 @@ class ITNode<RangeType, ValueType> {
     this.right = null
     this.left = null
     this.color = color
+    this.min = start
     this.max = end
     this.start = start
     this.end = end
@@ -70,7 +72,16 @@ class ITNode<RangeType, ValueType> {
   }
 
   updateMax() {
+    this.min = this.start
     this.max = this.end
+
+    if (this.left && this.left.min < this.min) {
+      this.min = this.left.min
+    }
+
+    if (this.right && this.right.min < this.min) {
+      this.min = this.right.min
+    }
 
     if (this.left && this.left.max > this.max) {
       this.max = this.left.max
@@ -93,25 +104,25 @@ export default class IntervalTree<RangeType, ValueType> {
 
   fixInsert(node: ITNode<RangeType, ValueType> | null) {
     // Is root or parent is Color.BLACK
-    if (node!.parent === null) {
-      node!.color = Color.BLACK
+    if (node.parent === null) {
+      node.color = Color.BLACK
       return
     }
 
     // Fix 2
-    if (color(node!.parent) === Color.BLACK) {
+    if (color(node.parent) === Color.BLACK) {
       return
     }
 
     // Fix 3
     const uncle = getUncle(node) as ITNode<RangeType, ValueType>
-    let parent: ITNode<RangeType, ValueType> = node!.parent
+    let parent: ITNode<RangeType, ValueType> = node.parent
     if (color(uncle) === Color.RED) {
       parent.color = Color.BLACK
-      uncle!.color = Color.BLACK
+      uncle.color = Color.BLACK
 
       const grandparent = getGrandParent(node)
-      grandparent!.color = Color.RED
+      grandparent.color = Color.RED
       this.fixInsert(grandparent)
       return
     }
@@ -123,18 +134,18 @@ export default class IntervalTree<RangeType, ValueType> {
       grandparent.right === parent ? Direction.RIGHT : Direction.LEFT
     if (nodeSide !== parentSide) {
       this.rotate(parent, parentSide)
-      node = node!.getChild(parentSide)
+      node = node.getChild(parentSide)
 
-      parent = node!.parent as ITNode<RangeType, ValueType>
+      parent = node.parent
       grandparent = getGrandParent(node) as ITNode<RangeType, ValueType>
-      nodeSide = parent!.right === node ? Direction.RIGHT : Direction.LEFT
+      nodeSide = parent.right === node ? Direction.RIGHT : Direction.LEFT
     }
 
     // Fix 5
-    parent!.color = Color.BLACK
+    parent.color = Color.BLACK
     grandparent.color = Color.RED
     this.rotate(
-      grandparent as ITNode<RangeType, ValueType>,
+      grandparent,
       !nodeSide ? Direction.RIGHT : Direction.LEFT
     )
   }
@@ -143,7 +154,7 @@ export default class IntervalTree<RangeType, ValueType> {
     const parent = node.parent
     const pivot = node.getChild(
       !direction ? Direction.RIGHT : Direction.LEFT
-    ) as ITNode<RangeType, ValueType>
+    )
 
     node.setChild(
       !direction ? Direction.RIGHT : Direction.LEFT,
@@ -158,7 +169,7 @@ export default class IntervalTree<RangeType, ValueType> {
       )
     } else {
       this.root = pivot
-      this.root!.parent = null
+      this.root.parent = null
     }
 
     node.updateMax()
@@ -209,56 +220,57 @@ export default class IntervalTree<RangeType, ValueType> {
 
     if (color(sibling) === Color.RED) {
       parent.color = Color.RED
-      sibling!.color = Color.BLACK
+      sibling.color = Color.BLACK
       this.rotate(
         parent,
         parent.right === node ? Direction.RIGHT : Direction.LEFT
       )
+      this.fixDelete(node, parent)
     } else if (
       color(parent) === Color.BLACK &&
       color(sibling) === Color.BLACK &&
-      color(sibling!.left) === Color.BLACK &&
-      color(sibling!.right) === Color.BLACK
+      color(sibling.left) === Color.BLACK &&
+      color(sibling.right) === Color.BLACK
     ) {
-      sibling!.color = Color.RED
-      this.fixDelete(parent, parent!.parent)
+      sibling.color = Color.RED
+      this.fixDelete(parent, parent.parent)
     } else if (
       color(parent) === Color.RED &&
       color(sibling) === Color.BLACK &&
-      color(sibling!.left) === Color.BLACK &&
-      color(sibling!.right) === Color.BLACK
+      color(sibling.left) === Color.BLACK &&
+      color(sibling.right) === Color.BLACK
     ) {
-      sibling!.color = Color.RED
-      sibling!.parent!.color = Color.BLACK
+      sibling.color = Color.RED
+      sibling.parent.color = Color.BLACK
     } else {
       if (color(sibling) === Color.BLACK) {
         if (
           node === parent.left &&
-          color(sibling!.right) === Color.BLACK &&
-          color(sibling!.left) === Color.RED
+          color(sibling.right) === Color.BLACK &&
+          color(sibling.left) === Color.RED
         ) {
-          sibling!.color = Color.RED
-          sibling!.left!.color = Color.BLACK
-          this.rotate(sibling as ITNode<RangeType, ValueType>, Direction.RIGHT)
+          sibling.color = Color.RED
+          sibling.left.color = Color.BLACK
+          this.rotate(sibling, Direction.RIGHT)
         } else if (
           node === parent.right &&
-          color(sibling!.left) === Color.BLACK &&
-          color(sibling!.right) === Color.RED
+          color(sibling.left) === Color.BLACK &&
+          color(sibling.right) === Color.RED
         ) {
-          sibling!.color = Color.RED
-          sibling!.right!.color = Color.BLACK
-          this.rotate(sibling as ITNode<RangeType, ValueType>, Direction.LEFT)
+          sibling.color = Color.RED
+          sibling.right.color = Color.BLACK
+          this.rotate(sibling, Direction.LEFT)
         }
       }
 
       sibling = parent.right === node ? parent.left : parent.right
 
-      sibling!.color = color(parent)
+      sibling.color = color(parent)
       parent.color = Color.BLACK
 
-      sibling!.getChild(
+      sibling.getChild(
         node === parent.left ? Direction.RIGHT : Direction.LEFT
-      )!.color = Color.BLACK
+      ).color = Color.BLACK
       this.rotate(
         parent,
         node === parent.right ? Direction.RIGHT : Direction.LEFT
@@ -311,7 +323,7 @@ export default class IntervalTree<RangeType, ValueType> {
         node.parent.setChild(node.parent.right === node, replacement)
       } else {
         this.root = replacement
-        this.root!.parent = null
+        this.root.parent = null
       }
 
       // node placeholder is the new deletion target
@@ -324,9 +336,9 @@ export default class IntervalTree<RangeType, ValueType> {
       node.parent.setChild(node.parent.right === node, child)
     } else {
       this.root = child
-      // if (this.size > 1) {
-      //     this.root.parent = null;
-      // }
+      if (child) {
+        child.parent = null
+      }
     }
 
     if (color(node) === Color.BLACK) {
@@ -349,7 +361,7 @@ export default class IntervalTree<RangeType, ValueType> {
   search(start: RangeType, end: RangeType) {
     const results: [RangeType, RangeType, ValueType][] = []
     function searchRecursive(node: ITNode<RangeType, ValueType>) {
-      if (!node || start > node.max) {
+      if (!node || node.max <= start || node.min >= end) {
         return
       }
 
@@ -366,7 +378,7 @@ export default class IntervalTree<RangeType, ValueType> {
       }
     }
 
-    searchRecursive(this.root as ITNode<RangeType, ValueType>)
+    searchRecursive(this.root)
     return results
   }
 
@@ -390,6 +402,7 @@ export default class IntervalTree<RangeType, ValueType> {
         valueCopier(original.value)
       )
       copy.color = original.color
+      copy.min = original.min
       copy.max = original.max
       copy.parent = copyParent
 

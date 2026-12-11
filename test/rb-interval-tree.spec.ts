@@ -24,6 +24,49 @@ describe('Interval tree', function() {
     expect(tree.search(0, 10).length).toEqual(1)
   })
 
+  it('should prune later intervals when searching near the start', function() {
+    const index = new IntervalTree<number, number>()
+    const count = 4096
+    for (let i = 0; i < count; i++) {
+      index.insert(i, i + 1, i)
+    }
+
+    // Count endpoint reads so this regression is independent of machine speed.
+    let reads = 0
+    index.valueMap.forEach(node => {
+      const start = node.start
+      Object.defineProperty(node, 'start', {
+        get() {
+          reads++
+          return start
+        }
+      })
+    })
+    expect(index.search(0, 1)).toEqual([[0, 1, 0]])
+    expect(reads).toBeLessThan(64)
+  })
+
+  it('should keep nested overlaps after copies, removals and rotations', function() {
+    const index = new IntervalTree<number, string>()
+    index.insert(10, 20, 'middle')
+    index.insert(8, 15, 'left')
+    index.insert(0, 30, 'outer')
+    index.insert(0, 30, 'duplicate')
+    const copy = index.copy()
+    const matches = () => copy.search(1, 8).map(hit => hit[2]).sort()
+    expect(matches()).toEqual(['duplicate', 'outer'])
+    copy.remove('middle')
+    expect(matches()).toEqual(['duplicate', 'outer'])
+    copy.remove('outer')
+    expect(matches()).toEqual(['duplicate'])
+    copy.remove('duplicate')
+    expect(matches()).toEqual([])
+    copy.insert(0, 5, 'early')
+    copy.insert(2, 4, 'nested')
+    expect(matches()).toEqual(['early', 'nested'])
+    expect(index.search(1, 8)).toHaveLength(2)
+  })
+
   it('should not remove non existing node', function() {
     tree.remove('bar')
     expect(tree.search(0, 10).length).toEqual(1)
@@ -59,6 +102,18 @@ describe('Interval tree', function() {
     tree.remove('6')
 
     expect(tree.search(0, 6000).length).toEqual(0)
+  })
+
+  it('should preserve search bounds while removing sorted intervals', function() {
+    const index = new IntervalTree<number, number>()
+    for (let i = 0; i < 32; i++) {
+      index.insert(i, i + 1, i)
+    }
+    for (let i = 0; i < 32; i++) {
+      index.remove(i)
+      expect(index.search(0, i + 1)).toEqual([])
+      expect(index.search(i + 1, 32)).toHaveLength(31 - i)
+    }
   })
 
   it('should copy tree', function() {
