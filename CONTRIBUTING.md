@@ -1,17 +1,13 @@
-We're really glad you're reading this, because we need volunteer developers to help this project come to fruition. 👏
+# Contributing
 
-## Instructions
+Use Node.js 24 LTS and npm to work on the project. Run the following from the repository root.
 
-These steps will guide you through contributing to this project:
+```sh
+npm ci
+npm run test:prod
+npm run test:package
+```
 
-- Fork the repo
-- Clone it and install dependencies
+The production checks run Biome, strict TypeScript checking, and the unit suite with coverage thresholds. The package test builds and installs the release tarball in a temporary directory, then checks the CommonJS, ESM, browser, and TypeScript entry points.
 
-      		git clone https://github.com/circlingthesun/rb-interval-tree
-      		npm install
-
-Keep in mind that after running `npm install` the git repo is reset. So a good way to cope with this is to have a copy of the folder to push the changes, and the other to try them.
-
-Make and commit your changes. Make sure the commands npm run build and npm run test:prod are working.
-
-Finally send a [GitHub Pull Request](https://github.com/circlingthesun/rb-interval-tree/compare?expand=1) with a clear list of what you've done (read more [about pull requests](https://help.github.com/articles/about-pull-requests/)). Make sure all of your commits are atomic (one feature per commit).
+Use `npm run test:watch` while editing. `npm run build` writes the distributable files to `dist/`. `npm run docs` generates the API reference in `docs/`. The development tools use modern Node.js. The distributed library has no runtime package dependencies.

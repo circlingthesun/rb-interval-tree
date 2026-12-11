@@ -1,43 +1,30 @@
 # rb-interval-tree
-Balanced red-black interval tree for Javascript
 
-[![Build Status](https://travis-ci.org/circlingthesun/rb-interval-tree.svg)](https://travis-ci.org/circlingthesun/rb-interval-tree)
+A balanced red-black interval tree for JavaScript and TypeScript. It indexes comparable endpoints, including numbers and consistently formatted UTC timestamp strings. Searches skip subtrees whose intervals fall entirely outside the requested range.
 
-## Usage
-
-```javascript
-const IntervalTree = require('rb-interval-tree');
-const tree = new IntervalTree();
+```sh
+npm install rb-interval-tree
 ```
 
-### Insertion
+```js
+import IntervalTree from 'rb-interval-tree'
+// CommonJS also supports: const IntervalTree = require('rb-interval-tree')
 
-```javascript
-tree.insert(4, 7, 'foo');
+const tree = new IntervalTree()
+tree.insert(4, 7, 'busy')
+tree.search(5, 10) // [[4, 7, 'busy']]
+tree.search(7, 10) // []
+tree.remove('busy')
 ```
 
-### Search
+An interval ending where another begins does not overlap it. Search returns
+`[start, end, value]` tuples in ascending end order. Use a distinct value for
+each insertion to support removal by value. Multiple values can share a time range.
 
-```javascript
-const results = tree.search(0, 10);
-```
+`tree.copy()` copies the index and shares its values. Pass a callback such as
+`tree.copy(value => ({ ...value }))` to copy object values as well.
+`tree.visit((value, start, end) => …)` traverses the tree in order.
+In TypeScript, `new IntervalTree<number, string>()` specifies the endpoint and value types.
 
-### Removal
-
-```javascript
-tree.remove('foo');
-```
-
-### Copy
-
-```javascript
-const dup = tree.copy();
-```
-
-### Traversal (in order)
-
-```javascript
-tree.visit((value, start, end) => {
-    console.log(value, start, end);
-});
-```
+For standalone browser scripts, the UMD build in `dist/rb-interval-tree.umd.js`
+exposes the constructor as `rbIntervalTree`.
